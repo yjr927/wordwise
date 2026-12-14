@@ -1,7 +1,5 @@
 # Wordwise
 
-This public demo offers curated exercises and rule-based review. It includes no corpus model. Static hosting supports personal OpenRouter authorization via PKCE. Connect before loading a draft. Refreshing clears the in-memory key. Disconnecting clears local access but does not revoke the key at OpenRouter.
+Import this repository in Vercel as a static project with Node functions, no build step. Set OPENAI_API_KEY as a sensitive server environment variable and deploy. Redeploy after changes. Optional OPENAI_MODEL defaults to gpt-4.1-mini. For a public URL, set WORDWISE_ACCESS_CODE to a separate private class code to limit paid use. Use platform protection and rate limits as appropriate. The in-memory request limit only applies per instance. Never commit keys.
 
-Check with AI sends up to 4,000 characters to OpenRouter and a model provider after confirmation. Use anonymized text. Free models can have queues and rate limits.
-
-For a private Vercel-style deployment configure OPENROUTER_API_KEY in the server environment. Never commit it. Enable deployment protection and rate limiting before using a shared key. GitHub Pages cannot run this server function.
+GitHub Pages serves local exercises only. On Vercel, Essay studio displays Check with AI when the server is configured. It sends up to 4,000 characters to OpenAI after confirmation. Use anonymized text. The public edition contains curated rules and no trained corpus tables.
