@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wordwise — English in context</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><button id="home"><i>Aa</i> Wordwise</button><nav><button id="write">Essay studio</button><button id="play">Practice</button><button id="about">Research</button></nav><button class="hot" id="upload">Upload essay ↗</button></header>
+<div id="shell"><span class="cross">✳</span><div id="landing">
+<div class="mast"><div class="line"><i></i><i></i></div>
+<h1 aria-label="Wordwise"><svg viewBox="0 0 1030 126" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="bevel" stroke-width="20">
+<defs><path id="w" d="M10 3V100L25 115H53L73 93V41M73 93L93 115H121L136 100V3"/></defs>
+<use href="#w"/><path d="M190 12H257L270 25V101L257 114H190L177 101V25Z M309 124V12H390L402 24V54L390 66H309M358 66L403 119 M441 12H510L535 37V89L510 114H441Z"/><use href="#w" x="566"/><path d="M742 12H824M783 12V114M742 114H824 M946 12H871L858 25V52L870 64H929L941 76V101L928 114H851 M1030 12H974V114H1030M974 63H1020"/></svg></h1>
+<div class="line"><i></i>From knowing to using<i></i></div></div>
+<div class="hero"><div class="pitch"><p>Find the right word<br>for the moment.</p><button class="hot" id="start">Start writing ↗</button><button id="sample">Try a sample →</button></div>
+<div class="art"><img src="assets/kitten.webp" alt="A kitten wearing orange headphones reads an English book"></div>
+<div class="side"><button id="card" aria-label="Open word challenge"><small>WORD PAIR</small><span id="pair"></span><span>↗</span></button><div class="controls"><span id="no"></span><button id="prev" aria-label="Previous pair">←</button><button id="forward" aria-label="Next pair">→</button></div></div></div>
+<div id="ribbon"></div></div>
+<div id="studio" hidden><div class="line"><button id="back">← Home</button><button id="clear">Clear session ×</button></div>
+<section><article><b>01 / Your essay</b><div id="input"><textarea id="essay" aria-label="Essay" placeholder="Paste your English writing here…"></textarea><div class="line"><button id="pick">↑ DOCX / TXT</button><input hidden id="file" type="file" accept=".docx,.txt"><button class="hot" id="run">Review essay →</button></div><button id="demo">Try sample ↗</button></div>
+<div id="review" hidden><div id="draft"></div><div class="line"><button id="edit">Edit essay</button><small id="count"></small></div><p id="hint"></p><div id="tabs"></div></div><p id="notice" role="status"></p></article>
+<aside id="panel"></aside></section></div>
+</div></main>
+<dialog id="modal"><form method="dialog"><button aria-label="Close">×</button></form><div id="body"></div></dialog>
+<script src="app.js"></script></html>
