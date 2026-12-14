@@ -20,8 +20,17 @@ module.exports=async(req,res)=>{
  if(r.status===429){
  const detail=await r.json().catch(()=>({}))
  const code=detail.error?.code||detail.error?.type
- if(code==='insufficient_quota')return fail(429,'OpenAI quota exhausted (insufficient_quota). The project owner should check API billing and usage limits.')
- if(code==='rate_limit_exceeded')return fail(429,'OpenAI rate limit reached. Please retry shortly.')
+ const reason=new Map([
+ ['credit_balance_exhausted','No prepaid API credits remaining.'],
+ ['organization_spend_limit_exceeded','Organization spending limit reached.'],
+ ['project_spend_limit_exceeded','Project spending limit reached.'],
+ ['api_key_spend_limit_exceeded','API key spending limit reached.'],
+ ['organization_usage_limit_exceeded','Organization usage limit reached.'],
+ ['slow_down','Requests are arriving too quickly. Retry later.']
+ ])
+ if(reason.has(code))return fail(429,'OpenAI · '+reason.get(code)+' ('+code+')')
+ if(code==='insufficient_quota'||detail.error?.type==='insufficient_quota')return fail(429,'OpenAI quota exhausted (insufficient_quota). The project owner should check API billing and usage limits.')
+ if(code==='rate_limit_exceeded'||detail.error?.type==='rate_limit_error')return fail(429,'OpenAI rate limit reached. Please retry shortly.')
  return fail(429,'OpenAI returned HTTP 429. Check the API project limits.')
  }
  if(!r.ok)return fail(502,({401:'OpenAI rejected the server key.',429:'Check OpenAI quota or rate limit.',404:'Check the server model name.'})[r.status]||'OpenAI is unavailable.')
