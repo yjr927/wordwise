@@ -107,7 +107,16 @@ $('checkAI').onclick=async()=>{
  const draft=E.value.trim(),info=s=>$('aiStatus').textContent=s
  if(!draft||draft.length>4000)return info('Use 1–4,000 characters for AI review.')
  if(locked&&!access){access=prompt('Enter your Wordwise class code. Never paste an API key.')||'';if(!access||access.startsWith('sk-')){access='';return}}
- if(!confirm('Send this draft to OpenAI for review? Remove personal details first.\n\n'+draft))return
+ const allowed=await new Promise(resolve=>{
+  const modal=$('modal')
+  popup('<b>AI review</b><h2>Send this draft to OpenAI?</h2><p>Remove personal details before sending.</p><div id="excerpt" style="max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:20px"></div><button id="cancelReview">Cancel</button><button class="hot" id="sendDraft">Send to OpenAI →</button>')
+  $('excerpt').textContent=draft
+  let accepted=false
+  modal.addEventListener('close',()=>resolve(accepted),{once:true})
+  $('cancelReview').onclick=()=>modal.close()
+  $('sendDraft').onclick=()=>{accepted=true;modal.close()}
+ })
+ if(!allowed||draft!==E.value.trim())return
  const id=++serial
  $('checkAI').disabled=true;$('answer').textContent='';info('Checking word order and collocations…')
  try{
