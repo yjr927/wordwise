@@ -45,7 +45,7 @@ function show(o){
  let {w,L,flag,start,end}=o,left=text.slice(0,start).split(/[.!?\n]/).pop().slice(-95),right=text.slice(end).split(/[.!?\n]/)[0].slice(0,100)
  P.innerHTML='<b>02 &nbsp; '+(flag?'Check this collocation':L?'Context review':'Word only · limited context')+'</b><h2>'+w+'</h2><blockquote>'+esc(left)+'<span style="color:#ffda89">'+esc(text.slice(start,end))+'</span>'+esc(right)+'</blockquote><p>'+(L?L[1]:'What are you trying to express? Check whether the words around this verb fit your intended meaning. There is no specific correction for this use.')+'</p>'+(L?'<small>'+L[2]+'</small>':'')+'<div id=ai></div><hr><b>03 &nbsp; '+(L?'Try a new situation':'Writing prompt')+'</b><p>'+(L?L[3]:'Write a message to your professor using “'+w+'”. Then rewrite it for a friend. Which words would you change?')+'</p><div id=options></div><p id=qa role=status></p><button id=next>Next review →</button>'
  let options=L?[L[4],L[5]].sort():['Review again','I feel confident']
- options.forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{let ok=L?v===L[4]:v===options[1];if(L)recordTry(L[3],v,L[4],L[2]);memory[w]=ok?0:1;$('qa').textContent=(ok?'✓ ':'Review again · ')+(L?L[3].replace('___',L[4]):'Self-assessment saved.')+(ok?'':' Moved up in your practice list.');rank();nav(o);$('options').querySelectorAll('button').forEach(t=>t.disabled=true)};$('options').append(b)})
+ options.forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{let ok=L?v===L[4]:v===options[1];if(L)recordTry(L[3],v,L[4],L[2]);memory[w]=ok?0:1;$('qa').textContent=(ok?'✓ ':'Review again · ')+(L?L[3].replace('___',L[4]):'Self-assessment saved.')+(ok?'':' Moved up in your practice list.');if(L)riskAfter('qa',L[4]);rank();nav(o);$('options').querySelectorAll('button').forEach(t=>t.disabled=true)};$('options').append(b)})
  $('next').textContent=items.length===1?'Back to writing':'Next review →';$('next').onclick=()=>items.length===1?edit():show(items[(items.indexOf(o)+1)%items.length])
 }
 function edit(){ $('input').hidden=false;$('review').hidden=true;$('notice').textContent='';intro();liveInput(false)}
@@ -80,16 +80,16 @@ $('write').onclick=$('start').onclick=()=>{studio(true);if(!$('input').hidden)E.
 $('upload').onclick=()=>{studio(true);edit();$('file').click()}
 $('sample').onclick=()=>{studio(true);$('demo').click()}
 function popup(h){$('body').innerHTML=h;if(!$('modal').open)$('modal').showModal()}
-$('about').onclick=()=>popup('<b>Research notes</b><h2>Behind the words</h2><p>Our research explores word choice in EFCAMDAT and practice formats in Duolingo SLAM.</p><p>This public demo uses hand-written rules and practice responses. Highlights are prompts for review. No corpus model runs here.</p>')
+$('about').onclick=()=>methods()
 const cards=[['✳','Bring','Take',2],['◩','Make','Do',0],['◉','See','Watch',3],['✦','Hope','Wish',4]]
 let idx=0
 function slide(i){idx=(i+4)%4;let a=cards[idx];$('pair').innerHTML=a[1]+' / <br>'+a[2];$('no').textContent='0'+(idx+1)+' / 04'}
-function quiz(i){slide(i);let a=cards[idx],l=lessons[a[3]]
-popup('<b>Quick practice / 0'+(idx+1)+'</b><h2>'+a[1]+' or '+a[2].toLowerCase()+'?</h2><blockquote>'+l[3]+'</blockquote><div id=choices></div><p id=response role=status></p><button id=more>Next pair →</button>')
-for(let v of a.slice(1,3)){let t=document.createElement('button');t.textContent=v.toLowerCase();t.onclick=()=>{recordTry(l[3],v.toLowerCase(),l[4],l[2]);$('choices').querySelectorAll('button').forEach(btn=>btn.disabled=true);$('response').textContent=(v.toLowerCase()===l[4]?'Correct. ':'Answer: '+l[4]+'. ')+l[1]+' '+l[2]};$('choices').append(t)}
+function quiz(i){slide(i);let a=cards[idx],l=lessons[a[3]],words=a.slice(1,3).map(x=>x.toLowerCase()),w=words.sort((x,y)=>past(x).length-past(y).length||Number(y===l[4])-Number(x===l[4]))[0],r=forecast(w)
+popup('<b>Quick practice / 0'+(idx+1)+'</b><h2>'+a[1]+' or '+a[2].toLowerCase()+'?</h2><blockquote>'+esc(r.q)+'</blockquote><div id=choices></div><p id=response role=status></p><button id=more>Next pair →</button>')
+for(let v of a.slice(1,3)){let t=document.createElement('button');t.textContent=v.toLowerCase();t.onclick=()=>{recordTry(r.q,v.toLowerCase(),w,bank[w].why);$('choices').querySelectorAll('button').forEach(btn=>btn.disabled=true);$('response').textContent=(v.toLowerCase()===w?'Correct. ':'Answer: '+w+'. ')+bank[w].why;riskAfter('response',w)};$('choices').append(t)}
 $('more').onclick=()=>quiz(idx+1)}
 cards.forEach(([icon,a,b],i)=>{let t=document.createElement('button');t.innerHTML='<span>'+icon+'</span>'+a+' / '+b;t.onclick=()=>quiz(i);$('ribbon').append(t)})
-$('prev').onclick=()=>slide(idx-1);$('forward').onclick=()=>slide(idx+1);$('card').onclick=$('play').onclick=()=>quiz(idx);slide(0)
+$('prev').onclick=()=>slide(idx-1);$('forward').onclick=()=>slide(idx+1);$('card').onclick=$('play').onclick=()=>quiz(idx);$('play').onclick=()=>{let top=ordered()[0];top?adaptive(top.w):quiz(idx)};slide(0)
 const box=document.createElement('div')
 box.innerHTML='<button class="hot" id="checkAI" hidden>Check with AI →</button><p id="aiStatus" role="status"></p><div id="answer"></div>'
 $('notice').after(box)

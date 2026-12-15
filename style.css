@@ -30,3 +30,18 @@ main{max-width:1480px;margin:2.4vw auto;background:var(--bg);width:96%;border-ra
 #retryChoices button{overflow-wrap:anywhere;max-width:100%}
 #pending{color:#ccc;font-size:12px}
 @media(max-width:760px){#history section{grid-template-columns:1fr}#studio>.line button{font-size:11px;padding:10px 5px}#essay{min-height:155px;margin:10px 0;font-size:17px}#history aside h2{font-size:44px}#history svg{max-height:104px}}
+#risks{padding-bottom:22px;margin-bottom:24px;border-bottom:var(--l)}
+#risks .caption,#risks details{font:14px/1.45 Arial;color:#505050;margin:8px 0}
+#risks button{font-size:12px;padding:7px 9px;border:var(--l)}
+#risks #explain{border:0;text-decoration:underline}
+.riskRow{margin:13px 0;border-top:var(--l);padding-top:14px}
+.riskRow strong{font:600 25px Arial}
+.riskRow:first-of-type button,#risks .riskRow:nth-child(3) button{background:var(--o)}
+.track{background:#cdcdcd;height:7px;margin:8px 0}.track i{background:#e55508;display:block;height:100%}
+#risks summary{cursor:pointer;font:12px monospace}
+.trail{display:flex;flex-wrap:wrap;gap:5px}.trail span{background:white;padding:6px}
+.summaryRisk{border-top:1px solid #888;margin:15px 0 6px;padding-top:12px;font:15px/1.5 Arial}
+.summaryRisk b{font-size:19px}
+#history #risks .line{padding:0;border:0;gap:6px;flex-wrap:wrap}
+#risks .riskRow{max-width:100%}
+#risks{max-height:420px;overflow:auto;padding-right:10px}

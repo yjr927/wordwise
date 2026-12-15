@@ -14,9 +14,10 @@ function saveCard(c){
  journal.cards.unshift({...c,k,time:Date.now(),done:false});keep()
 }
 function recordTry(q,v,a,why){
- const entry={q,v,a,why,time:Date.now(),ok:v===a}
+ const w=targetOf(a),pred=w?estimate(w,q,past(w)).p:null
+ const entry={q,v,a,why,time:Date.now(),ok:v===a,pred}
  journal.tries.push(entry)
- if(!entry.ok)saveCard({sentence:q.replace('___',v),before:v,after:a,why,source:'Practice'})
+ if(!entry.ok&&!journal.cards.some(c=>!c.done&&c.after===a&&c.before===v&&c.sentence===q.replace('___',()=>v)))saveCard({sentence:q.replace('___',()=>v),before:v,after:a,why,source:'Practice'})
  keep()
 }
 function rate(arr){return arr.length?Math.round(100*arr.filter(x=>x.ok).length/arr.length)+'%':'—'}
@@ -28,6 +29,9 @@ function chart(){
 function mini(){
  const a=journal.tries
  $('mini').innerHTML='<hr><div class="line"><b>Learning curve</b><button id="openLog">Review '+journal.cards.filter(c=>!c.done).length+' ↗</button></div>'+(a.length?'<div class="line"><strong>'+rate(a.slice(-10))+'</strong> Last '+Math.min(10,a.length)+(a.length===1?' answer':' answers')+'</div>'+chart():'<small>Answer a practice question to start your curve.</small>')+'<div class="storage">'+(persist?'Saved in this browser · snippets & answers':'Storage unavailable · this tab only')+'</div>'
+ const lead=ordered()[0]
+ if(lead)$('mini').insertAdjacentHTML('beforeend',summaryRisk(lead)+'<button id="focusPractice">Practice first ↗</button>')
+ if(lead)$('focusPractice').onclick=()=>adaptive(lead.w)
  $('openLog').onclick=openLog
 }
 const rules=[
@@ -109,13 +113,15 @@ $('auto').onclick=()=>{
 }
 let filter='Due'
 window.addEventListener('pagehide',flushCards)
+$('modal').addEventListener('close',()=>{if(!$('history').hidden)openLog()})
 function openLog(){
  flushCards();stopLive();$('landing').hidden=true;$('studio').hidden=true
  const H=$('history'),a=journal.tries,n=a.length,cards=journal.cards
  H.hidden=false;window.scrollTo(0,0)
- H.innerHTML='<div class="line"><button id="resume">← Essay studio</button><button id="wipe">Delete history</button></div><section><aside><b>01 / Learning curve</b><h2>'+rate(a.slice(-10))+'</h2><p>Accuracy · last '+Math.min(n,10)+(n===1?' answer':' answers')+'</p>'+(n?chart()+'<small>● Correct &nbsp; <span style="color:#ff823f">● Missed</span></small><p>Each dot shows accuracy over up to 10 answers ending at that attempt. Most recent '+Math.min(20,n)+(n===1?' attempt':' attempts')+' shown.</p>':'<p>Complete a word pair to start your chart.</p>')+'<button id="train">Practice a pair ↗</button><hr><p>'+n+(n===1?' answer':' answers')+' · '+cards.filter(x=>!x.done).length+' to review</p><small>'+(persist?'This browser only · latest 150 snippets and 500 answers.':'Session only · storage unavailable.')+'</small></aside><article><b>02 / Review</b><div id="filters"></div><div id="logRows"></div></article></section>'
+ H.innerHTML='<div class="line"><button id="resume">← Essay studio</button><button id="wipe">Delete history</button></div><section><aside><b>01 / Learning curve</b><h2>'+rate(a.slice(-10))+'</h2><p>Accuracy · last '+Math.min(n,10)+(n===1?' answer':' answers')+'</p>'+(n?chart()+'<small>● Correct &nbsp; <span style="color:#ff823f">● Missed</span></small><p>Each dot shows accuracy over up to 10 answers ending at that attempt. Most recent '+Math.min(20,n)+(n===1?' attempt':' attempts')+' shown.</p>':'<p>Complete a word pair to start your chart.</p>')+'<button id="train">Practice a pair ↗</button><hr><p>'+n+(n===1?' answer':' answers')+' · '+cards.filter(x=>!x.done).length+' to review</p><small>'+(persist?'This browser only · latest 150 snippets and 500 answers.':'Session only · storage unavailable.')+'</small></aside><article><div id="risks"></div><b>03 / Review</b><div id="filters"></div><div id="logRows"></div></article></section>'
+ drawRisk()
  $('resume').onclick=()=>{studio(true);if(!$('input').hidden)liveInput(false)}
- $('train').onclick=()=>{quiz(n%4);$('modal').addEventListener('close',openLog,{once:true})}
+ $('train').onclick=()=>{let top=ordered()[0];top?adaptive(top.w):quiz(n%4)}
  $('wipe').onclick=()=>{
   popup('<h2>Delete history?</h2><p>Remove all saved snippets and practice scores in this browser. Your draft stays open.</p><button id="erase" class="hot">Delete all records</button>')
   $('erase').onclick=()=>{journal={cards:[],tries:[]};memory={};keep();$('modal').close();openLog()}
@@ -148,6 +154,7 @@ function retryCard(c){
    recordTry(q,v,c.after,c.why)
    $('retryChoices').querySelectorAll('button').forEach(b=>b.disabled=true)
    $('verdict').textContent=(ok?'Correct. ':'Try this: ')+c.sentence.replace(c.before,()=>c.after)+' — '+c.why
+   riskAfter('verdict',c.after)
    openLog()
   }
   $('retryChoices').append(t)
