@@ -27,7 +27,7 @@ function chart(){
 }
 function mini(){
  const a=journal.tries
- $('mini').innerHTML='<hr><div class="line"><b>Learning curve</b><button id="openLog">Review '+journal.cards.filter(c=>!c.done).length+' ↗</button></div>'+(a.length?'<div class="line"><strong>'+rate(a.slice(-10))+'</strong> Last '+Math.min(10,a.length)+' answers</div>'+chart():'<small>Answer a practice question to start your curve.</small>')+'<div class="storage">'+(persist?'Saved in this browser · snippets & answers':'Storage unavailable · this tab only')+'</div>'
+ $('mini').innerHTML='<hr><div class="line"><b>Learning curve</b><button id="openLog">Review '+journal.cards.filter(c=>!c.done).length+' ↗</button></div>'+(a.length?'<div class="line"><strong>'+rate(a.slice(-10))+'</strong> Last '+Math.min(10,a.length)+(a.length===1?' answer':' answers')+'</div>'+chart():'<small>Answer a practice question to start your curve.</small>')+'<div class="storage">'+(persist?'Saved in this browser · snippets & answers':'Storage unavailable · this tab only')+'</div>'
  $('openLog').onclick=openLog
 }
 const rules=[
@@ -113,7 +113,7 @@ function openLog(){
  flushCards();stopLive();$('landing').hidden=true;$('studio').hidden=true
  const H=$('history'),a=journal.tries,n=a.length,cards=journal.cards
  H.hidden=false;window.scrollTo(0,0)
- H.innerHTML='<div class="line"><button id="resume">← Essay studio</button><button id="wipe">Delete history</button></div><section><aside><b>01 / Learning curve</b><h2>'+rate(a.slice(-10))+'</h2><p>Accuracy · last '+Math.min(n,10)+' answers</p>'+(n?chart()+'<small>● Correct &nbsp; <span style="color:#ff823f">● Missed</span></small><p>Each dot shows accuracy over up to 10 answers ending at that attempt. Most recent '+Math.min(20,n)+' attempts shown.</p>':'<p>Complete a word pair to start your chart.</p>')+'<button id="train">Practice a pair ↗</button><hr><p>'+n+' answers · '+cards.filter(x=>!x.done).length+' to review</p><small>'+(persist?'This browser only · latest 150 snippets and 500 answers.':'Session only · storage unavailable.')+'</small></aside><article><b>02 / Review</b><div id="filters"></div><div id="logRows"></div></article></section>'
+ H.innerHTML='<div class="line"><button id="resume">← Essay studio</button><button id="wipe">Delete history</button></div><section><aside><b>01 / Learning curve</b><h2>'+rate(a.slice(-10))+'</h2><p>Accuracy · last '+Math.min(n,10)+(n===1?' answer':' answers')+'</p>'+(n?chart()+'<small>● Correct &nbsp; <span style="color:#ff823f">● Missed</span></small><p>Each dot shows accuracy over up to 10 answers ending at that attempt. Most recent '+Math.min(20,n)+(n===1?' attempt':' attempts')+' shown.</p>':'<p>Complete a word pair to start your chart.</p>')+'<button id="train">Practice a pair ↗</button><hr><p>'+n+(n===1?' answer':' answers')+' · '+cards.filter(x=>!x.done).length+' to review</p><small>'+(persist?'This browser only · latest 150 snippets and 500 answers.':'Session only · storage unavailable.')+'</small></aside><article><b>02 / Review</b><div id="filters"></div><div id="logRows"></div></article></section>'
  $('resume').onclick=()=>{studio(true);if(!$('input').hidden)liveInput(false)}
  $('train').onclick=()=>{quiz(n%4);$('modal').addEventListener('close',openLog,{once:true})}
  $('wipe').onclick=()=>{
