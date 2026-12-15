@@ -35,6 +35,8 @@ function mini(){
  $('openLog').onclick=openLog
 }
 const rules=[
+ [/\b(explain|explains|explained|explaining)\s+(me|us|him|her|them)\b(?=\s+(?:how|why|what|when|where|whether)\b)/gi,'to','解释给某人听用 explain to someone。'],
+ [/\b(look(?:s|ed|ing)? forward to)\s+(meet|see|hear|visit|work|learn|join|talk|discuss|receive)\b/gi,'ing','look forward to 后接动词时用 -ing 形式。'],
  [/\b(do|does|did|doing|done)\s+((?:a|the|my|your|our|his|her)\s+(?:decision|mistake|plan)|decisions|plans|mistakes)\b/gi,{do:'make',does:'makes',did:'made',doing:'making',done:'made'},'英语里做决定、制订计划和犯错通常用 make。'],
  [/\b(make|makes|made|making)\s+((?:(?:some|my|your|our|the|his|her)\s+)?(?:homework|research))\b/gi,{make:'do',makes:'does',made:'did',making:'doing'},'做作业、做研究常用 do。'],
  [/\b(very)\s+(like|likes|liked|want|wants|enjoy|enjoyed|love|loved|miss|missed)\b/gi,{very:'really'},'这里的“很”修饰动词，通常用 really。'],
@@ -43,24 +45,62 @@ const rules=[
 ]
 let pendingCards=[]
 function flushCards(){for(let c of pendingCards)if(!c.dismissed)saveCard(c);pendingCards=[]}
-let saving,waiting,version=0,auto=false,lastSent='',lastAt=0
-function stopLive(){version++;clearTimeout(saving);clearTimeout(waiting)}
+let renderCurrent,saving,waiting,ticker,version=0,auto=false
+const sentTimes=[],cache=new Map(),inflight=new Map()
+function stopLive(){renderCurrent=null;version++;clearTimeout(saving);clearTimeout(waiting);clearInterval(ticker)}
 function current(){
- let v=E.value,pos=E.selectionStart||v.length
- let start=v.slice(0,pos).replace(/[.!?\s]+$/,'').search(/[^.!?\n]*$/)
- let s=v.slice(start).match(/^[^.!?\n]+[.!?]*/)?.[0]||''
- return {s:s.trim(),start:start+s.length-s.trimStart().length}
+ const v=E.value
+ let end=E.selectionStart??v.length
+ while(end&&/[.!?\s]/.test(v[end-1]))end--
+ let start=end
+ while(start&&!/[.!?\n]/.test(v[start-1]))start--
+ while(start<end&&/\s/.test(v[start]))start++
+ while(end<v.length&&!/[.!?\n]/.test(v[end]))end++
+ while(end<v.length&&/[.!?]/.test(v[end]))end++
+ return {s:v.slice(start,end).trimEnd(),start}
+}
+function clearLive(){
+ auto=false;stopLive();cache.clear()
+ for(const job of inflight.values())job.ctrl.abort()
+ inflight.clear();$('auto').textContent='AI context · Off'
+}
+function stillHere(s,start){
+ const v=E.value
+ return v.slice(start,start+s.length)===s&&(!v.slice(0,start).split(/[.!?\n]/).pop().trim())&&
+  (/[.!?]$/.test(s)||/^\s*(?:[.!?]|$)/.test(v.slice(start+s.length)))
+}
+function checkSentence(s){
+ if(inflight.has(s))return inflight.get(s).task
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000)
+ sentTimes.push(Date.now())
+ const task=fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Wordwise-Code':access},body:JSON.stringify({draft:s,mode:'sentence'}),signal:ctrl.signal})
+ .then(async r=>{
+  const d=await r.json()
+  if(!r.ok)return {error:d.error||'AI unavailable.'}
+  if(!ctrl.signal.aborted&&auto){
+   cache.set(s,d)
+   if(cache.size>20)cache.delete(cache.keys().next().value)
+  }
+  return d
+ }).catch(()=>({error:'AI unavailable. Local hints still work.'})).finally(()=>{
+  clearTimeout(timer)
+  if(inflight.get(s)?.ctrl===ctrl)inflight.delete(s)
+ })
+ inflight.set(s,{task,ctrl})
+ return task
 }
 function localHints(v){
  const hints=[]
- for(let [re,map,why] of rules)for(const m of v.matchAll(re)){
+ for(let [re,map,why] of rules){for(const m of v.matchAll(re)){
   let [before,a,b]=m,word=a.toLowerCase()
-  let after=!map?a+(/^[aeiou]/i.test(b)?' an ':' a ')+b:map[word]?map[word]+' '+b:a
+  let after=map==='to'?a+' to '+b:map==='ing'?a+' '+b.replace(/^(receiv)e$/i,'$1')+'ing':!map?a+(/^[aeiou]/i.test(b)?' an ':' a ')+b:map[word]?map[word]+' '+b:a
   if(/^[A-Z]/.test(a))after=after[0].toUpperCase()+after.slice(1)
   const left=v.slice(Math.max(0,m.index-85),m.index).split(/[.!?\n]/).pop()
   const right=v.slice(m.index+before.length,m.index+before.length+85).match(/^[^.!?\n]*[.!?]?/)[0]
   hints.push({before,after,why,source:'Live hint',at:m.index,sentence:(left+before+right).trim()})
   if(hints.length===12)break
+ }
+ if(hints.length>=12)break
  }
  return hints.sort((a,b)=>a.at-b.at).slice(0,12)
 }
@@ -71,14 +111,14 @@ function hint(c,ver){
   if(ver!==version||E.value.slice(c.at,c.at+c.before.length)!==c.before)return
   saveCard(c);E.setRangeText(c.after,c.at,c.at+c.before.length,'end');E.focus();E.dispatchEvent(new Event('input'))
  }
- row.children[4].onclick=()=>{c.dismissed=true;row.remove();journal.cards=journal.cards.filter(x=>x.k!==[c.sentence,c.before,c.after].join('\n')||Date.now()-x.time>60000);keep();$('liveState').textContent='● Live hints'}
+ row.children[4].onclick=()=>{c.dismissed=true;if(c.source==='OpenAI')cache.set(c.sentence,{issue:false});row.remove();journal.cards=journal.cards.filter(x=>x.k!==[c.sentence,c.before,c.after].join('\n')||Date.now()-x.time>60000);keep();$('liveState').textContent='● Live hints'}
  $('suggestions').append(row)
 }
 function liveInput(typed=true){
  stopLive();pendingCards=[];if($('input').hidden)return
  const v=E.value,ver=version
  $('liveState').textContent='● Live hints'
- if(!v.trim()){intro();return}
+ if(!v.trim()){cache.clear();for(const job of inflight.values())job.ctrl.abort();inflight.clear();intro();return}
  const found=localHints(v)
  P.innerHTML='<b>02 / Live hints</b><div id="suggestions"></div><p id="pending" role="status"></p>'
  found.forEach(c=>hint(c,ver))
@@ -86,29 +126,54 @@ function liveInput(typed=true){
  say(found.length?'Review the highlighted phrases.':'No local flags yet.')
  pendingCards=typed?found:[]
  saving=setTimeout(()=>{if(ver===version)flushCards()},1000)
- if(!typed||!auto||v.length>30000)return
+ if(!auto||v.length>30000)return
  const {s,start}=current()
- if(!s||s.length>360||s.split(/\s+/).length<3||lastSent===s)return
- say('Waiting for a pause…')
- waiting=setTimeout(async()=>{
+ const showResult=(data,sent,at)=>{
+  if(!data.issue||!sent.includes(data.before)||ver!==version)return
+  const c={before:data.before,after:data.after,why:data.why,at:at+sent.indexOf(data.before),source:'OpenAI',sentence:sent}
+  if(found.some(x=>x.at<c.at+c.before.length&&c.at<x.at+x.before.length))return
+  found.push(c);hint(c,ver);if(typed)saveCard(c)
+ }
+ renderCurrent=showResult
+ for(const [sent,d] of cache){
+  if(!d.issue||sent===s)continue
+  const at=v.indexOf(sent)
+  if(at>=0&&stillHere(sent,at))showResult(d,sent,at)
+ }
+ if(!typed||!s)return
+ if(s.length>360){say('AI checks sentences up to 360 characters.');return}
+ if(s.split(/\s+/).length<3){say('AI checks after three words.');return}
+ if(cache.has(s)){showResult(cache.get(s),s,start);say('Context checked.');return}
+ const run=async()=>{
+  clearInterval(ticker)
   if(ver!==version||!auto||$('studio').hidden||$('input').hidden)return
-  lastAt=Date.now();lastSent=s;say('Checking context…')
-  try{
-   let response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Wordwise-Code':access},body:JSON.stringify({draft:s,mode:'sentence'}),signal:AbortSignal.timeout(30000)})
-   let data=await response.json()
-   if(version!==ver)return
-   if(!response.ok){lastSent='';say(data.error||'AI unavailable.');return}
-   if(!data.issue){say('No additional AI flags.');return}
-   let c={before:data.before,after:data.after,why:data.why,at:start+s.indexOf(data.before),source:'OpenAI',sentence:s}
-   if(!found.some(x=>x.at<c.at+c.before.length&&c.at<x.at+x.before.length)){hint(c,ver);saveCard(c)}
-   say('Context checked.')
-  }catch{say('AI unavailable. Local hints still work.')}
- },Math.max(1800,lastAt+15000-Date.now()))
+  say('Checking context…')
+  const data=await checkSentence(s)
+  if(!auto||$('studio').hidden||$('input').hidden)return
+  if(version!==ver){
+   // A reply can still apply after the learner moves to a different sentence.
+   if(data.issue&&stillHere(s,start)&&current().s!==s&&$('suggestions'))renderCurrent?.(data,s,start)
+   return
+  }
+  if(data.error){say(data.error);return}
+  showResult(data,s,start)
+  say(data.issue?'Context checked.':'No additional AI flags.')
+ }
+ if(inflight.has(s)){run();return}
+ const now=Date.now()
+ while(sentTimes.length&&sentTimes[0]+60000<=now)sentTimes.shift()
+ const pause=/[.!?]$/.test(s)?250:800
+ const delay=Math.max(pause,(sentTimes.at(-1)||0)+3000-now,sentTimes.length>=4?sentTimes[0]+60100-now:0)
+ if(delay>pause){
+  const due=now+delay,update=()=>say('Live hints on · AI check in '+Math.max(1,Math.ceil((due-Date.now())/1000))+'s')
+  update();ticker=setInterval(update,1000)
+ }else say('Waiting for a pause…')
+ waiting=setTimeout(run,delay)
 }
 E.addEventListener('input',e=>{if(!e.isComposing)liveInput();else stopLive()})
 $('auto').onclick=()=>{
- if(auto){auto=false;$('auto').textContent='AI context · Off';lastSent='';liveInput(false);return}
- popup('<b>Optional / Live AI</b><h2>Check each pause?</h2><p>After you pause, the current sentence goes to OpenAI for review. Up to 360 characters, at most once every 15 seconds. API usage may incur charges. Remove personal details first.</p><p>Review snippets stay in this browser. Reloading turns live AI off.</p><button id="allow" class="hot">Enable live AI</button>')
+ if(auto){clearLive();liveInput(false);return}
+ popup('<b>Optional / Live AI</b><h2>Check each pause?</h2><p>After you pause, the current sentence goes to OpenAI for review. Up to 360 characters, at most 4 checks per minute, at least 3 seconds apart. API usage may incur charges. Remove personal details first.</p><p>Review snippets stay in this browser. Reloading turns live AI off.</p><button id="allow" class="hot">Enable live AI</button>')
  $('allow').onclick=()=>{$('modal').close();auto=true;$('auto').textContent='AI context · On';liveInput()}
 }
 let filter='Due'
@@ -161,5 +226,5 @@ function retryCard(c){
  }
 }
 $('curveLink').onclick=$('curveNav').onclick=openLog
-$('clear').addEventListener('click',()=>{auto=false;lastSent='';$('auto').textContent='AI context · Off'})
+$('clear').addEventListener('click',clearLive)
 mini()
