@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wordwise — English in context</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=23">
 <main>
-<header><button id="home"><i>Aa</i> Wordwise</button><nav><button id="write">Essay studio</button><button id="play">Practice</button><button id="about">Research</button></nav><button class="hot" id="upload">Upload essay ↗</button></header>
+<header><button id="home"><i>Aa</i> Wordwise</button><nav><button id="write">Essay studio</button><button id="curveNav">Learning curve</button><button id="play">Practice</button><button id="about">Research</button></nav><button class="hot" id="upload">Upload essay ↗</button></header>
 <div id="shell"><span class="cross">✳</span><div id="landing">
 <div class="mast"><div class="line"><i></i><i></i></div>
 <h1 aria-label="Wordwise"><svg viewBox="0 0 1030 126" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="bevel" stroke-width="20">
@@ -12,10 +12,11 @@
 <div class="art"><img src="assets/kitten.webp" alt="A kitten wearing orange headphones reads an English book"></div>
 <div class="side"><button id="card" aria-label="Open word challenge"><small>WORD PAIR</small><span id="pair"></span><span>↗</span></button><div class="controls"><span id="no"></span><button id="prev" aria-label="Previous pair">←</button><button id="forward" aria-label="Next pair">→</button></div></div></div>
 <div id="ribbon"></div></div>
-<div id="studio" hidden><div class="line"><button id="back">← Home</button><button id="clear">Clear session ×</button></div>
-<section><article><b>01 / Your essay</b><div id="input"><textarea id="essay" aria-label="Essay" placeholder="Paste your English writing here…"></textarea><div class="line"><button id="pick">↑ DOCX / TXT</button><input hidden id="file" type="file" accept=".docx,.txt"><button class="hot" id="run">Review essay →</button></div><button id="demo">Try sample ↗</button></div>
+<div id="studio" hidden><div class="line"><button id="back">← Home</button><button id="curveLink">Learning curve ↗</button><button id="clear">Clear draft ×</button></div>
+<section><article><b>01 / Your essay</b><div id="input"><div class="line tools"><span id="liveState">● Live hints</span><button hidden id="auto">AI context · Off</button></div><textarea id="essay" aria-label="Essay" placeholder="Paste your English writing here…"></textarea><div class="line"><button id="pick">↑ DOCX / TXT</button><input hidden id="file" type="file" accept=".docx,.txt"><button class="hot" id="run">Review essay →</button></div><button id="demo">Try sample ↗</button></div>
 <div id="review" hidden><div id="draft"></div><div class="line"><button id="edit">Edit essay</button><small id="count"></small></div><p id="hint"></p><div id="tabs"></div></div><p id="notice" role="status"></p></article>
-<aside id="panel"></aside></section></div>
+<aside><div id="panel"></div><div id="mini"></div></aside></section></div><div hidden id="history"></div>
 </div></main>
 <dialog id="modal"><form method="dialog"><button aria-label="Close">×</button></form><div id="body"></div></dialog>
-<script src="app.js?v=20"></script></html>
+<script src="app.js?v=23"></script><script src="live.js?v=23"></script></html>
+

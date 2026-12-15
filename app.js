@@ -27,7 +27,7 @@ function score(a,i){
 
 
 function rank(){items.sort((a,b)=>(memory[b.w]||0)-(memory[a.w]||0)||b.tier-a.tier||a.start-b.start)}
-function analyze(){
+function analyze(){flushCards();stopLive();
  text=E.value.trim();if(!text||text.length>30000)return $('notice').textContent='Enter 1–30,000 characters of English writing.'
  let a=[...text.matchAll(/[a-z]+|[.!?,;:]/gi)],all=a.map((_,i)=>score(a,i)).filter(Boolean)
  items=all;rank();items=[...new Map(items.slice().reverse().map(o=>[o.w,o])).values()];rank();items=items.slice(0,12)
@@ -45,10 +45,10 @@ function show(o){
  let {w,L,flag,start,end}=o,left=text.slice(0,start).split(/[.!?\n]/).pop().slice(-95),right=text.slice(end).split(/[.!?\n]/)[0].slice(0,100)
  P.innerHTML='<b>02 &nbsp; '+(flag?'Check this collocation':L?'Context review':'Word only · limited context')+'</b><h2>'+w+'</h2><blockquote>'+esc(left)+'<span style="color:#ffda89">'+esc(text.slice(start,end))+'</span>'+esc(right)+'</blockquote><p>'+(L?L[1]:'What are you trying to express? Check whether the words around this verb fit your intended meaning. There is no specific correction for this use.')+'</p>'+(L?'<small>'+L[2]+'</small>':'')+'<div id=ai></div><hr><b>03 &nbsp; '+(L?'Try a new situation':'Writing prompt')+'</b><p>'+(L?L[3]:'Write a message to your professor using “'+w+'”. Then rewrite it for a friend. Which words would you change?')+'</p><div id=options></div><p id=qa role=status></p><button id=next>Next review →</button>'
  let options=L?[L[4],L[5]].sort():['Review again','I feel confident']
- options.forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{let ok=L?v===L[4]:v===options[1];memory[w]=ok?0:1;$('qa').textContent=(ok?'✓ ':'Review again · ')+(L?L[3].replace('___',L[4]):'Self-assessment saved.')+(ok?'':' Moved up in your practice list.');rank();nav(o);$('options').querySelectorAll('button').forEach(t=>t.disabled=true)};$('options').append(b)})
+ options.forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{let ok=L?v===L[4]:v===options[1];if(L)recordTry(L[3],v,L[4],L[2]);memory[w]=ok?0:1;$('qa').textContent=(ok?'✓ ':'Review again · ')+(L?L[3].replace('___',L[4]):'Self-assessment saved.')+(ok?'':' Moved up in your practice list.');rank();nav(o);$('options').querySelectorAll('button').forEach(t=>t.disabled=true)};$('options').append(b)})
  $('next').textContent=items.length===1?'Back to writing':'Next review →';$('next').onclick=()=>items.length===1?edit():show(items[(items.indexOf(o)+1)%items.length])
 }
-function edit(){ $('input').hidden=false;$('review').hidden=true;$('notice').textContent='';intro()}
+function edit(){ $('input').hidden=false;$('review').hidden=true;$('notice').textContent='';intro();liveInput(false)}
 $('edit').onclick=edit;$('run').onclick=analyze
 $('clear').onclick=()=>{resetAI();E.value=text='';memory={};items=[];active=null;$('file').value='';$('draft').replaceChildren();$('tabs').replaceChildren();edit()}
 $('demo').onclick=()=>{if(E.value.trim()&&!confirm('Replace the current draft with a sample?'))return;edit();E.value='I need to do a decision about my courses. I hope I can study English next semester. Please bring your notes to my office. We can watch a movie after class.';analyze()}
@@ -72,9 +72,9 @@ async function word(f){
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{
  if(f.size>10000000||!/[.](txt|docx)$/i.test(f.name))throw Error()
  let s=/docx$/i.test(f.name)?await word(f):await f.text();if(!s.trim())throw Error()
- if(e.target.files[0]!==f)return;E.value=s;$('notice').textContent=f.name+' · Check the text, then select Review my essay.'
+ if(e.target.files[0]!==f)return;E.value=s;liveInput(false);$('notice').textContent=f.name+' · Check the text, then select Review my essay.'
  }catch{$('notice').textContent='Use a readable .txt or .docx under 10 MB, or paste your writing.'}finally{e.target.value=''}}
-function studio(on){$('landing').hidden=on;$('studio').hidden=!on;window.scrollTo(0,0)}
+function studio(on){if(!on){flushCards();stopLive()}$('history').hidden=true;$('landing').hidden=on;$('studio').hidden=!on;window.scrollTo(0,0)}
 $('home').onclick=$('back').onclick=()=>studio(false)
 $('write').onclick=$('start').onclick=()=>{studio(true);if(!$('input').hidden)E.focus()}
 $('upload').onclick=()=>{studio(true);edit();$('file').click()}
@@ -86,7 +86,7 @@ let idx=0
 function slide(i){idx=(i+4)%4;let a=cards[idx];$('pair').innerHTML=a[1]+' / <br>'+a[2];$('no').textContent='0'+(idx+1)+' / 04'}
 function quiz(i){slide(i);let a=cards[idx],l=lessons[a[3]]
 popup('<b>Quick practice / 0'+(idx+1)+'</b><h2>'+a[1]+' or '+a[2].toLowerCase()+'?</h2><blockquote>'+l[3]+'</blockquote><div id=choices></div><p id=response role=status></p><button id=more>Next pair →</button>')
-for(let v of a.slice(1,3)){let t=document.createElement('button');t.textContent=v.toLowerCase();t.onclick=()=>{$('response').textContent=(v.toLowerCase()===l[4]?'Correct. ':'Try again. ')+l[1]+' '+l[2]};$('choices').append(t)}
+for(let v of a.slice(1,3)){let t=document.createElement('button');t.textContent=v.toLowerCase();t.onclick=()=>{recordTry(l[3],v.toLowerCase(),l[4],l[2]);$('choices').querySelectorAll('button').forEach(btn=>btn.disabled=true);$('response').textContent=(v.toLowerCase()===l[4]?'Correct. ':'Answer: '+l[4]+'. ')+l[1]+' '+l[2]};$('choices').append(t)}
 $('more').onclick=()=>quiz(idx+1)}
 cards.forEach(([icon,a,b],i)=>{let t=document.createElement('button');t.innerHTML='<span>'+icon+'</span>'+a+' / '+b;t.onclick=()=>quiz(i);$('ribbon').append(t)})
 $('prev').onclick=()=>slide(idx-1);$('forward').onclick=()=>slide(idx+1);$('card').onclick=$('play').onclick=()=>quiz(idx);slide(0)
@@ -101,7 +101,7 @@ $('demo').addEventListener('click',resetAI)
 $('clear').addEventListener('click',()=>{access=''})
 const endpoint='./api/coach'
 if(location.protocol!=='file:'&&!location.hostname.endsWith('.github.io')){
- fetch(endpoint,{cache:'no-store'}).then(r=>r.json()).then(d=>{locked=d.locked;$('checkAI').hidden=d.ready!==true;if(!d.ready)$('aiStatus').textContent='Local review only · OpenAI is not configured.'}).catch(()=>{})
+ fetch(endpoint,{cache:'no-store'}).then(r=>r.json()).then(d=>{locked=d.locked;$('auto').hidden=!d.ready;$('checkAI').hidden=d.ready!==true;if(!d.ready)$('aiStatus').textContent='Local review only · OpenAI is not configured.'}).catch(()=>{})
 }
 $('checkAI').onclick=async()=>{
  const draft=E.value.trim(),info=s=>$('aiStatus').textContent=s
@@ -128,3 +128,4 @@ $('checkAI').onclick=async()=>{
  }catch{if(id===serial)info('AI request failed or timed out. Local review is still available.')}
  finally{if(id===serial)$('checkAI').disabled=false}
 }
+
